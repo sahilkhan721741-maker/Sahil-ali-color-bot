@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ZONE HUNT — Real-World Chor Police Radar</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FF5500">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="topbar" id="topbar" style="display:none;">
+  <div class="brand">🎯 ZONE<span>HUNT</span></div>
+  <div class="top-actions">
+    <div class="uid-pill" onclick="copyUID()" title="Tap to Copy UID">
+      <span id="topUid">#ZH0000</span> 📋
+    </div>
+    <button class="icon-btn" onclick="openRequests()" title="Requests">
+      🔔<span class="badge" id="reqBadge" style="display:none;">0</span>
+    </button>
+    <button class="icon-btn" id="btnInstallApp" onclick="triggerInstallApp()" title="Install App">⬇️</button>
+    <button class="icon-btn btn-plus" onclick="showScreen('screenSetup')" title="Create Room">+</button>
+    <button class="icon-btn" onclick="logoutUser()" title="Logout">🚪</button>
+  </div>
+</div>
+
+<!-- 1. AUTH: LOGIN & REGISTER -->
+<div class="screen active" id="screenAuth">
+  <div class="auth-hero">
+    <div class="hero-icon">🎯</div>
+    <h1>ZONE <span>HUNT</span></h1>
+    <p>Real-World GPS Chor-Police Battle Radar</p>
+  </div>
+
+  <div class="card">
+    <div class="auth-tabs">
+      <button class="tab-btn active" id="tabReg" onclick="switchAuthTab('register')">नई ID बनाएं</button>
+      <button class="tab-btn" id="tabLog" onclick="switchAuthTab('login')">लॉगिन करें</button>
+    </div>
+
+    <div id="formRegister">
+      <label>आपका नाम (Player Name)</label>
+      <input type="text" id="regName" placeholder="जैसे: साहिल">
+      <label>मोबाइल नंबर (10 अंक)</label>
+      <input type="tel" id="regPhone" maxlength="10" placeholder="9876543210">
+      <label>पासवर्ड (Password)</label>
+      <input type="password" id="regPass" placeholder="कम से कम 4 अक्षर">
+      <button class="btn btn-orange" onclick="registerUser()">नई ID बनाएं & आगे बढ़ें 🚀</button>
+    </div>
+
+    <div id="formLogin" style="display:none;">
+      <label>मोबाइल नंबर</label>
+      <input type="tel" id="logPhone" maxlength="10" placeholder="अपना रजिस्टर्ड नंबर डालें">
+      <label>पासवर्ड</label>
+      <input type="password" id="logPass" placeholder="अपना पासवर्ड डालें">
+      <button class="btn btn-orange" onclick="loginUser()">लॉगिन करें 🔐</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2. HOME LOBBY -->
+<div class="screen" id="screenHome">
+  <div class="hero-card">
+    <div class="small-lbl">स्वागत है खिलाड़ी,</div>
+    <div class="big-name" id="homeName">Player</div>
+    <div class="uid-row">यूनिक UID: <span id="homeUid">#ZH0000</span> • <span id="netModeTag">Checking...</span></div>
+  </div>
+
+  <div class="grid-2">
+    <button class="btn btn-orange big-tile" onclick="showScreen('screenSetup')">
+      <span class="tile-emoji">➕</span>
+      <span>रूम बनाएं (Host)</span>
+    </button>
+    <button class="btn btn-outline big-tile" onclick="openJoinModal()">
+      <span class="tile-emoji">🔗</span>
+      <span>रूम कोड / UID से जुड़ें</span>
+    </button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">गेम के मुख्य नियम</div>
+    <ul class="rules-list">
+      <li>कम से कम <b>5 खिलाड़ी</b>; सिस्टम रैंडमली <b>2 पुलिस</b> चुनेगा और बाकी सब चोर।</li>
+      <li>हर तय समय (जैसे <b>10 मिनट</b>) में <b>15 सेकंड</b> के लिए पुलिस को चोरों की लाइव लोकेशन और <b>रंगीन फुटप्रिंट</b> दिखेंगे।</li>
+      <li>ज़ोन सिकुड़ते हुए आखिरी <b>50 मीटर</b> तक जाएगा; बाहर निकलने या <b>15 सेकंड</b> तक GPS/नेट बंद करने पर ऑटो-आउट।</li>
+      <li>टाइम खत्म होने तक 1 भी चोर बचा रहा तो <b>चोर जीतेंगे!</b></li>
+    </ul>
+  </div>
+</div>
+
+<!-- 3. ROOM SETUP -->
+<div class="screen" id="screenSetup">
+  <div class="card">
+    <div class="card-title">नया गेम रूम सेटअप</div>
+    <div class="grid-2">
+      <div>
+        <label>कम से कम खिलाड़ी</label>
+        <select id="cfgMinPlayers">
+          <option value="5" selected>5 खिलाड़ी (Standard)</option>
+          <option value="6">6 खिलाड़ी</option>
+          <option value="8">8 खिलाड़ी</option>
+          <option value="10">10 खिलाड़ी</option>
+        </select>
+      </div>
+      <div>
+        <label>कुल गेम टाइम (मिनट)</label>
+        <input type="number" id="cfgTime" value="20" min="3" max="90">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label>शुरुआती ज़ोन (मीटर)</label>
+        <input type="number" id="cfgZone" value="1000" min="100" max="5000" step="50">
+      </div>
+      <div>
+        <label>मिनिमम ज़ोन (मीटर)</label>
+        <input type="number" id="cfgMinZone" value="50" min="20" max="300">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label>हर 10 मि. में श्रिंक (m)</label>
+        <input type="number" id="cfgShrink" value="200" min="25" max="1000">
+      </div>
+      <div>
+        <label>पुलिस अरेस्ट रेंज (m)</label>
+        <input type="number" id="cfgCatch" value="10" min="1" max="50">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label>लोकेशन गैप (मिनट)</label>
+        <input type="number" id="cfgPingGap" value="10" min="1" max="30">
+      </div>
+      <div>
+        <label>लोकेशन दिखेगी (सेकंड)</label>
+        <input type="number" id="cfgPingDur" value="15" min="5" max="60">
+      </div>
+    </div>
+
+    <button class="btn btn-orange" onclick="createRoom()">रूम बनाएं & लॉबी खोलें 🚀</button>
+    <button class="btn btn-outline mt-8" onclick="showScreen('screenHome')">वापस जाएं</button>
+  </div>
+</div>
+
+<!-- 4. WAITING LOBBY -->
+<div class="screen" id="screenLobby">
+  <div class="card">
+    <div class="row-between mb-10">
+      <div>
+        <div class="card-title" style="margin:0;">रूम कोड: <span id="lobbyRoomCode" style="color:var(--orange); font-size:16px;">----</span></div>
+        <div style="font-size:11px; color:var(--muted); font-weight:700;">खिलाड़ी: <span id="lobbyCount">1</span> (Min 5 • 2 पुलिस रैंडम)</div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="copyRoomLink()">📤 लिंक/कोड भेजें</button>
+    </div>
+
+    <div class="grid-2" style="gap:6px; margin-bottom:8px;">
+      <input type="text" id="inviteUidInput" placeholder="दोस्त की UID डालें (#ZH1234)" style="margin:0;">
+      <button class="btn btn-dark btn-sm" style="width:100%;" onclick="sendInviteByUID()">📩 UID रिक्वेस्ट भेजें</button>
+    </div>
+
+    <button class="btn btn-outline btn-sm mb-10" style="width:100%;" onclick="addTestBot()">🤖 टेस्टिंग के लिए डेमो खिलाड़ी जोड़ें</button>
+
+    <div id="lobbyList"></div>
+
+    <button class="btn btn-orange mt-10" id="btnStartGame" onclick="startGame()">🔥 GO — गेम शुरू करें</button>
+    <button class="btn btn-outline mt-8" onclick="leaveRoom()">रूम छोड़ें</button>
+  </div>
+</div>
+
+<!-- 5. ACTIVE GPS RADAR SCREEN -->
+<div class="screen" id="screenGame">
+  <div class="grid-3">
+    <div class="stat-box">
+      <div class="stat-val" id="gTimer">20:00</div>
+      <div class="stat-lbl">गेम टाइम</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" style="color:var(--orange);" id="gZone">1000m</div>
+      <div class="stat-lbl">ज़ोन दायरा</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="gAlive">0 / 0</div>
+      <div class="stat-lbl">चोर बचे हैं</div>
+    </div>
+  </div>
+
+  <div class="role-banner" id="roleBanner">आपकी भूमिका लोड हो रही है...</div>
+
+  <div class="radar-wrap">
+    <canvas id="radarCanvas" width="420" height="420"></canvas>
+    <div class="radar-overlay-top">
+      <div class="pill-live" id="scanStatusPill">अगला स्कैन: 09:58</div>
+      <div class="pill-live" style="background:var(--orange);" id="catchRangePill">Catch: 10m</div>
+    </div>
+    <div class="radar-overlay-bottom">
+      <div class="pill-live" id="gpsStatusPill">📡 GPS Active</div>
+      <div class="pill-live" id="zoneDistPill">केंद्र से दूरी: 0m</div>
+    </div>
+  </div>
+
+  <div class="card" style="padding:10px 12px;">
+    <div class="card-title" style="margin-bottom:6px;">खिलाड़ियों के फुटप्रिंट रंग & स्टेटस</div>
+    <div class="legend-row" id="colorLegend"></div>
+  </div>
+
+  <div class="card" id="policePanel" style="display:none;">
+    <div class="row-between mb-8">
+      <span style="font-size:13px; font-weight:800; color:var(--police);">👮 पुलिस कमांड</span>
+      <span style="font-size:11px; font-weight:700; color:var(--muted);" id="caughtCounter">आउट: 0</span>
+    </div>
+    <button class="btn btn-danger" id="btnArrest" disabled style="opacity:0.5;" onclick="arrestNearest()">
+      🚨 कोई चोर रेंज में नहीं है
+    </button>
+    <div class="grid-2 mt-8">
+      <button class="btn btn-outline btn-sm" style="width:100%;" onclick="sendPoliceCallout('मैं उत्तर से घेर रहा हूँ!')">📢 उत्तर से घेरो</button>
+      <button class="btn btn-outline btn-sm" style="width:100%;" onclick="sendPoliceCallout('मेन रास्ता ब्लॉक करो!')">📢 रास्ता रोको</button>
+    </div>
+    <div id="policeChatBox" class="callout-box" style="display:none;"></div>
+  </div>
+
+  <div class="card" id="thiefPanel" style="display:none;">
+    <div style="font-size:14px; font-weight:800; color:var(--orange-dark);">🏃 चोर स्टेटस</div>
+    <p style="font-size:12px; color:var(--muted); font-weight:600; margin-top:4px;" id="thiefAlertText">
+      तुम सुरक्षित हो! पुलिस को अभी तुम्हारी लाइव लोकेशन नहीं दिख रही।
+    </p>
+  </div>
+
+  <div class="card" id="hostControls" style="display:none; background:#FFF8F5; border-color:#FFD5C2;">
+    <div class="card-title" style="color:var(--orange-dark); margin-bottom:8px;">⚡ Host कंट्रोल्स</div>
+    <div class="grid-2">
+      <button class="btn btn-orange btn-sm" style="width:100%;" onclick="hostForceScan()">📡 15s स्कैन अभी</button>
+      <button class="btn btn-dark btn-sm" style="width:100%;" onclick="hostForceShrink()">⭕ ज़ोन श्रिंक करें</button>
+    </div>
+  </div>
+</div>
+
+<!-- REQUESTS MODAL -->
+<div class="modal-bg" id="reqModal">
+  <div class="modal">
+    <div class="card-title">इनकमिंग गेम रिक्वेस्ट</div>
+    <div id="reqList"><p style="font-size:13px; color:var(--muted);">कोई नई रिक्वेस्ट नहीं है।</p></div>
+    <button class="btn btn-outline mt-10" onclick="closeModals()">बंद करें</button>
+  </div>
+</div>
+
+<!-- JOIN ROOM MODAL -->
+<div class="modal-bg" id="joinModal">
+  <div class="modal">
+    <div class="card-title">रूम कोड डालें</div>
+    <input type="text" id="joinCodeInput" maxlength="6" placeholder="जैसे: 4829" style="text-transform:uppercase;">
+    <button class="btn btn-orange" onclick="joinRoomByCode()">रूम में जुड़ें 🔗</button>
+    <button class="btn btn-outline mt-8" onclick="closeModals()">रद्द करें</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
